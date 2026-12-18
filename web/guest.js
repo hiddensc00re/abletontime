@@ -1,0 +1,74 @@
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const room = (params.get('room') || '').toUpperCase();
+let socket, pc, inputChannel, remoteStream, pointerTimer;
+const status = $('status');
+const setStatus = (text, kind = '') => { status.textContent = text; status.className = `status-pill ${kind}`; };
+const signalBase = params.get('signal') || location.origin;
+const signalOrigin = new URL(signalBase, location.origin);
+const signalUrl = `${signalOrigin.protocol === 'https:' ? 'wss:' : 'ws:'}//${signalOrigin.host}/signal?room=${encodeURIComponent(room)}&role=guest`;
+
+function sendSignal(message) { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); }
+function sendInput(input) { if (inputChannel?.readyState === 'open') inputChannel.send(JSON.stringify({ type: 'input', input })); }
+
+function setupInput() {
+  const video = $('remote-screen');
+  const point = (event) => {
+    const rect = video.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    const y = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+    return { x, y };
+  };
+  video.addEventListener('pointermove', (event) => {
+    const p = point(event); const cursor = $('local-cursor');
+    cursor.style.left = `${p.x * video.clientWidth}px`; cursor.style.top = `${p.y * video.clientHeight}px`; cursor.classList.remove('hidden');
+    if (inputChannel?.readyState === 'open') inputChannel.send(JSON.stringify({ type: 'pointer', ...p }));
+    sendInput({ type: 'move', ...p });
+    clearTimeout(pointerTimer); pointerTimer = setTimeout(() => cursor.classList.add('hidden'), 1500);
+  });
+  video.addEventListener('pointerdown', (event) => {
+    event.preventDefault(); video.focus();
+    sendInput({ type: 'button', button: event.button === 2 ? 'right' : event.button === 1 ? 'middle' : 'left', down: true });
+  });
+  video.addEventListener('pointerup', (event) => sendInput({ type: 'button', button: event.button === 2 ? 'right' : event.button === 1 ? 'middle' : 'left', down: false }));
+  video.addEventListener('contextmenu', (event) => event.preventDefault());
+  video.addEventListener('wheel', (event) => { event.preventDefault(); sendInput({ type: 'wheel', deltaY: event.deltaY }); }, { passive: false });
+  window.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || ['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();
+    sendInput({ type: 'key', key: event.key === ' ' ? 'Space' : event.key, down: true, repeat: event.repeat });
+  });
+  window.addEventListener('keyup', (event) => sendInput({ type: 'key', key: event.key === ' ' ? 'Space' : event.key, down: false }));
+  window.addEventListener('blur', () => {
+    for (const button of ['left', 'right', 'middle']) sendInput({ type: 'button', button, down: false });
+  });
+}
+
+function connect() {
+  socket = new WebSocket(signalUrl);
+  socket.onopen = () => setStatus('Connected to host', 'active');
+  socket.onmessage = async ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.type === 'joined') { $('message').textContent = `Session ${room} · waiting for the host`; }
+    if (message.type === 'peer-ready' && message.role === 'host') $('message').textContent = 'Host is online. Connecting video…';
+    if (message.type === 'offer') {
+      pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }] });
+      pc.onicecandidate = ({ candidate }) => candidate && sendSignal({ type: 'ice', candidate });
+      pc.ontrack = ({ streams }) => {
+        remoteStream = streams[0]; $('remote-screen').srcObject = remoteStream;
+        $('guest-placeholder').classList.add('hidden'); $('title').textContent = 'You’re in the Ableton session';
+        $('message').textContent = 'Your controls are active on the host computer.'; setStatus('Live', 'active');
+      };
+      pc.ondatachannel = ({ channel }) => { inputChannel = channel; inputChannel.onopen = () => setupInput(); };
+      await pc.setRemoteDescription(message.sdp);
+      const answer = await pc.createAnswer(); await pc.setLocalDescription(answer); sendSignal({ type: 'answer', sdp: pc.localDescription });
+    }
+    if (message.type === 'ice' && pc) await pc.addIceCandidate(message.candidate).catch(() => {});
+    if (message.type === 'peer-left') { setStatus('Host disconnected'); $('message').textContent = 'The host ended the session.'; }
+  };
+  socket.onclose = () => setStatus('Disconnected');
+  socket.onerror = () => { setStatus('Connection failed'); $('message').textContent = 'Could not reach the host service.'; };
+}
+
+$('leave').addEventListener('click', () => { if (pc) pc.close(); if (socket) socket.close(); setStatus('Left session'); $('message').textContent = 'You left the session.'; });
+if (!/^[A-Z0-9]{6,12}$/.test(room)) { setStatus('Invalid invite'); $('title').textContent = 'Invalid invite link'; $('message').textContent = 'Ask the host for a new invite link.'; }
+else connect();

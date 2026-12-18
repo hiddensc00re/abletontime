@@ -1,0 +1,24 @@
+{
+  "name": "ableton-collab-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One-to-one remote collaboration for an Ableton Live session",
+  "main": "host/main.cjs",
+  "scripts": {
+    "dev": "concurrently -k \"npm:server\" \"npm:desktop\"",
+    "server": "node server/index.cjs",
+    "desktop": "electron .",
+    "start": "npm run server"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "ws": "^8.18.3"
+  },
+  "optionalDependencies": {
+    "@nut-tree-fork/nut-js": "^4.2.6"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "electron": "^38.2.2"
+  }
+}

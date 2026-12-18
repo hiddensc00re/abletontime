@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ableton Collab — Host</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="host-page">
+  <header class="topbar"><div class="brand-mark">A</div><div><strong>Ableton Collab</strong><span>Host session</span></div><span class="status-pill" id="status">Not sharing</span></header>
+  <main class="host-layout">
+    <section class="panel setup-panel">
+      <div class="eyebrow">YOUR SESSION</div>
+      <h1>Share your Ableton session</h1>
+      <p class="muted">Ableton stays open on this computer. Your guest controls the shared screen and edits the project here.</p>
+      <label class="field-label">Project folder</label>
+      <div class="row"><button id="choose-project" class="button secondary">Choose folder</button><span id="project-name" class="muted truncate">No folder selected</span></div>
+      <label class="field-label" for="server-url">Connection service</label>
+      <input id="server-url" class="text-input" value="http://localhost:8787" spellcheck="false">
+      <label class="field-label" for="guest-url">Guest web app URL</label>
+      <input id="guest-url" class="text-input" value="http://localhost:8787" spellcheck="false">
+      <label class="field-label" for="screen-select">Screen to share</label>
+      <div class="row"><select id="screen-select" class="text-input"><option value="">Choose a screen…</option></select><button id="refresh-screens" class="button secondary">Refresh</button></div>
+      <div class="row actions"><button id="start-session" class="button primary">Start sharing</button><button id="stop-session" class="button danger" disabled>End session</button></div>
+      <div id="invite" class="invite hidden"><div><label class="field-label">Invite link · one guest</label><input id="invite-link" class="text-input" readonly></div><button id="copy-link" class="button secondary">Copy</button></div>
+      <div class="notice">Only share with someone you trust. The selected display is visible and guest keyboard and mouse input reaches your computer while the session is active. End the session to revoke access.</div>
+    </section>
+    <section class="panel preview-panel">
+      <div class="preview-head"><div><div class="eyebrow">LIVE PREVIEW</div><strong id="preview-label">Your shared screen appears here</strong></div><span id="guest-status" class="muted">Waiting for guest</span></div>
+      <div class="screen-frame" id="host-frame"><video id="host-preview" autoplay muted playsinline></video><div id="guest-cursor" class="remote-cursor hidden"><span></span>Guest</div><div id="host-placeholder" class="placeholder">Start a session and select your Ableton screen.</div></div>
+    </section>
+  </main>
+  <script src="host.js"></script>
+</body>
+</html>

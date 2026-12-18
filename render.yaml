@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: ableton-collab-signal
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev --omit=optional
+    startCommand: npm run server
+    healthCheckPath: /health

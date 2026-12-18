@@ -1,0 +1,14 @@
+node_modules/
+dist/
+release/
+out/
+.env
+.env.*
+!.env.example
+*.als
+*.asd
+*.wav
+*.aiff
+*.flac
+*.mp3
+*.mp4

@@ -1,0 +1,12 @@
+{
+  "name": "abletontime-signaling",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node index.cjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "ws": "^8.18.3"
+  }
+}

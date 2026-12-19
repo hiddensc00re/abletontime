@@ -1,9 +1,10 @@
 services:
   - type: web
-    name: ableton-collab-signal
+    name: abletontime-ws
     runtime: node
     plan: free
     region: frankfurt
-    buildCommand: npm ci --omit=dev --omit=optional
-    startCommand: npm run server
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
     healthCheckPath: /health

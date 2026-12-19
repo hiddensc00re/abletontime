@@ -2,7 +2,7 @@
   "name": "ableton-collab-prototype",
   "version": "0.1.0",
   "private": true,
-  "description": "One-to-one remote collaboration for an Ableton Live session",
+  "description": "One-to-one remote collaboration for desktop DAWs",
   "main": "host/main.cjs",
   "scripts": {
     "dev": "concurrently -k \"npm:server\" \"npm:desktop\"",
@@ -11,6 +11,7 @@
     "start": "npm run server"
   },
   "dependencies": {
+    "archiver": "^8.0.0",
     "express": "^5.1.0",
     "ws": "^8.18.3"
   },

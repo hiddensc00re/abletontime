@@ -1,7 +1,8 @@
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const room = (params.get('room') || '').toUpperCase();
-let socket, pc, inputChannel, remoteStream, pointerTimer;
+let socket, pc, inputChannel, projectCopyChannel, remoteStream, pointerTimer;
+let projectCopyHandle, projectCopyWriter, projectCopyChunks, projectCopyTransferId, projectCopyExpected = 0, projectCopyReceived = 0, projectCopyName = '';
 const status = $('status');
 const setStatus = (text, kind = '') => { status.textContent = text; status.className = `status-pill ${kind}`; };
 const signalBase = params.get('signal') || location.origin;
@@ -62,7 +63,7 @@ function connect() {
           const audio = $('remote-audio');
           audio.srcObject = new MediaStream([audioTrack]);
           $('enable-audio').disabled = false;
-          $('audio-message').textContent = 'Ableton audio from the host';
+          $('audio-message').textContent = 'Host DAW audio';
           audio.play().then(() => {
             $('enable-audio').textContent = 'Mute audio';
             $('audio-message').textContent = 'Listening to host system audio';
@@ -72,10 +73,20 @@ function connect() {
           audio.onplay = () => { $('enable-audio').textContent = 'Mute audio'; };
           audio.onpause = () => { $('enable-audio').textContent = 'Enable audio'; };
         }
-        $('guest-placeholder').classList.add('hidden'); $('title').textContent = 'You’re in the Ableton session';
+        $('guest-placeholder').classList.add('hidden'); $('title').textContent = 'You’re in the DAW session';
         $('message').textContent = 'Your controls are active on the host computer.'; setStatus('Live', 'active');
       };
-      pc.ondatachannel = ({ channel }) => { inputChannel = channel; inputChannel.onopen = () => setupInput(); };
+      pc.ondatachannel = ({ channel }) => {
+        if (channel.label === 'project-copy') {
+          projectCopyChannel = channel;
+          channel.binaryType = 'arraybuffer';
+          channel.onopen = () => { $('download-project').disabled = false; };
+          channel.onmessage = handleProjectCopyMessage;
+          channel.onclose = () => { $('download-project').disabled = true; abortProjectCopy(); };
+          return;
+        }
+        inputChannel = channel; inputChannel.onopen = () => setupInput();
+      };
       await pc.setRemoteDescription(message.sdp);
       const answer = await pc.createAnswer(); await pc.setLocalDescription(answer); sendSignal({ type: 'answer', sdp: pc.localDescription });
     }
@@ -86,7 +97,101 @@ function connect() {
   socket.onerror = () => { setStatus('Connection failed'); $('message').textContent = 'Could not reach the host service.'; };
 }
 
-$('leave').addEventListener('click', () => { if (pc) pc.close(); if (socket) socket.close(); setStatus('Left session'); $('message').textContent = 'You left the session.'; });
+function sendProjectCopy(message) {
+  if (projectCopyChannel?.readyState === 'open') projectCopyChannel.send(JSON.stringify(message));
+}
+
+async function handleProjectCopyMessage({ data }) {
+  if (typeof data === 'string') {
+    const message = JSON.parse(data);
+    if (message.type === 'start') {
+      projectCopyExpected = message.size;
+      projectCopyReceived = 0;
+      projectCopyTransferId = message.transferId;
+      projectCopyName = projectCopyHandle?.name || message.fileName;
+      projectCopyChunks = [];
+      try {
+        if (projectCopyHandle) projectCopyWriter = await projectCopyHandle.createWritable();
+        else if (projectCopyExpected > 512 * 1024 * 1024) throw new Error('This browser cannot save large copies directly. Use Chrome or Edge for this project.');
+        $('project-copy-status').textContent = `Receiving ${projectCopyName} · 0%`;
+        sendProjectCopy({ type: 'ready', transferId: message.transferId, size: projectCopyExpected });
+      } catch (error) {
+        $('project-copy-status').textContent = error.message;
+        sendProjectCopy({ type: 'cancel', transferId: message.transferId });
+        $('download-project').disabled = false;
+      }
+      return;
+    }
+    if (message.type === 'complete') {
+      if (projectCopyReceived !== projectCopyExpected) {
+        $('project-copy-status').textContent = 'Project copy was incomplete. Please try again.';
+        abortProjectCopy();
+        $('download-project').disabled = false;
+      } else {
+        try {
+          if (projectCopyWriter) { await projectCopyWriter.close(); projectCopyWriter = null; }
+          else {
+            const blob = new Blob(projectCopyChunks, { type: 'application/zip' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a'); link.href = url; link.download = projectCopyName; link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 60_000);
+          }
+        } catch (error) {
+          $('project-copy-status').textContent = error.message;
+          abortProjectCopy();
+          $('download-project').disabled = false;
+          return;
+        }
+        $('project-copy-status').textContent = `Saved ${projectCopyName}`;
+        $('download-project').disabled = false;
+        projectCopyHandle = null; projectCopyChunks = null; projectCopyTransferId = null;
+      }
+      return;
+    }
+    if (message.type === 'error') {
+      $('project-copy-status').textContent = message.message;
+      $('download-project').disabled = false;
+      abortProjectCopy(); projectCopyTransferId = null;
+    }
+    return;
+  }
+  try {
+    const chunk = data instanceof ArrayBuffer ? data : await data.arrayBuffer();
+    if (projectCopyWriter) await projectCopyWriter.write(chunk);
+    else projectCopyChunks.push(chunk);
+    projectCopyReceived += chunk.byteLength;
+    $('project-copy-status').textContent = `Receiving project copy · ${Math.floor(projectCopyReceived / projectCopyExpected * 100)}%`;
+  } catch (error) {
+    $('project-copy-status').textContent = error.message;
+    if (projectCopyTransferId) sendProjectCopy({ type: 'cancel', transferId: projectCopyTransferId });
+    abortProjectCopy();
+    $('download-project').disabled = false;
+  }
+}
+
+function abortProjectCopy() {
+  if (projectCopyWriter) projectCopyWriter.abort().catch(() => {});
+  projectCopyWriter = null; projectCopyHandle = null; projectCopyChunks = null;
+}
+
+$('leave').addEventListener('click', () => { if (projectCopyTransferId) sendProjectCopy({ type: 'cancel', transferId: projectCopyTransferId }); abortProjectCopy(); if (pc) pc.close(); if (socket) socket.close(); setStatus('Left session'); $('message').textContent = 'You left the session.'; });
+$('download-project').addEventListener('click', async () => {
+  if (projectCopyChannel?.readyState !== 'open') return;
+  $('download-project').disabled = true;
+  try {
+    if (window.showSaveFilePicker) {
+      projectCopyHandle = await window.showSaveFilePicker({
+        suggestedName: 'DAW-project-copy.zip',
+        types: [{ description: 'ZIP archive', accept: { 'application/zip': ['.zip'] } }]
+      });
+    }
+    $('project-copy-status').textContent = 'Asking host to prepare a project copy';
+    sendProjectCopy({ type: 'request' });
+  } catch (error) {
+    $('download-project').disabled = false;
+    if (error.name !== 'AbortError') $('project-copy-status').textContent = error.message;
+  }
+});
 $('enable-audio').addEventListener('click', async () => {
   const audio = $('remote-audio');
   if (audio.paused || audio.muted) {

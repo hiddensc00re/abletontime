@@ -1,10 +1,12 @@
-# Ableton Live collaboration
+# DAW collaboration
 
-Cross-platform collaboration for two people editing one Ableton Live project at the same time. The host runs Ableton Live and stores the project on their computer. The guest connects remotely and edits that same running Live session on the host computer. Only the host needs Ableton Live installed; the guest joins from a web client on Windows or macOS.
+Remote collaboration for two people editing a project in any desktop DAW. The host runs the DAW and keeps its project folder on their computer. The guest joins from a browser, controls the already-running DAW on the host computer, and can download a ZIP copy of the shared project folder. The guest does not need a DAW installed to join or control the session.
 
 ## Prototype status
 
-The first runnable prototype is an Electron host app, browser guest client, and WebSocket signaling service. WebRTC carries the host screen, host system audio, and guest input. The system audio feed includes Ableton's output; guests cannot choose or change its source. It supports one host and one guest on the same Ableton session. The host must already have Ableton open.
+The first runnable prototype is an Electron host app, browser guest client, and WebSocket signaling service. WebRTC carries the host screen, host system audio, guest input, and project ZIP downloads. The audio feed is the host's system output, including the DAW. The session supports one host and one guest. The host must have their DAW and project open before sharing.
+
+The project folder and DAW run on the host's own computer; this prototype does not provision a cloud computer. The guest can download a copy as a ZIP and open it locally later with any compatible DAW they have installed.
 
 ## Web deployment
 
@@ -16,28 +18,27 @@ The first runnable prototype is an Electron host app, browser guest client, and 
 
 The host generates a one-time 10-character invite code. Reliable connections through restrictive NATs also need TURN relay credentials; STUN-only WebRTC may fail on some networks.
 
-This is an early prototype, not safe to expose publicly yet. The host currently shares a whole selected display, its system output audio, and guest input is global on the host computer. Only invite a trusted guest. Windows supports system loopback capture. macOS system audio needs macOS 14.2 or newer, Electron 39 or newer, and the System Audio Recording permission; packaged builds also need Apple's `NSAudioCaptureUsageDescription` app metadata. Browser autoplay rules may require the guest to click Enable audio. Robust permission boundaries, reconnect behavior, and TURN deployment remain to be implemented.
+This is an early prototype, not safe to expose publicly yet. The host shares a whole selected display and guest input reaches the host computer globally. A guest can download the selected project folder. Only invite someone you trust. Project copies are ZIP snapshots, not a live synchronized second folder; save in the DAW before requesting a copy. Large copies need a modern browser with the File System Access API for direct-to-disk writing. Windows supports system loopback capture. macOS system audio needs macOS 14.2 or newer, Electron 39 or newer, and the System Audio Recording permission; packaged builds also need Apple's `NSAudioCaptureUsageDescription` app metadata. Browser autoplay rules may require the guest to click Enable audio. TURN relay, reconnect behavior, and stronger permission boundaries remain to be implemented.
 
 ## Product direction
 
-- The host chooses a Live Project folder and controls whether it is shared.
-- The host chooses a Live Project folder, opens it in Ableton Live, and grants a guest access to a private, one-to-one session.
-- Ableton Live runs only on the host computer. The guest's mouse and keyboard input controls that same Live session remotely; edits and saves happen on the host computer.
-- Both collaborators see the shared Ableton screen and can see each other's pointer, so it is clear where the other person is working.
-- The host can end access at any time. The host's computer and Ableton session must stay online for the guest to work.
+- The host chooses a project folder for any DAW, opens it in that DAW, and starts a private one-to-one session.
+- The DAW runs only on the host computer. Guest mouse and keyboard input controls that same running application; edits and saves happen in the host's project folder.
+- The guest can request a ZIP copy of the project folder and save it to their computer.
+- Both collaborators see the shared screen and collaborator pointer. The host can end access at any time.
+- The host's computer, DAW, project, and internet connection must stay available for the guest to work.
 - A web client on Windows or macOS can join the host, regardless of the host's operating system.
 - Stream screen, audio, and input with low latency. Use a relay when direct peer-to-peer connectivity is unavailable.
 
 ## Important technical constraint
 
-The guest does not open a second copy of the project. Both people interact with one Ableton instance on the host computer, so saves and project files stay in one place. This product needs a host desktop app that captures and streams the Ableton window, receives guest input, and displays collaborator cursors. It should limit guest access to the shared session and avoid exposing the host's whole computer.
+Both people interact with one DAW instance on the host computer, so active edits and saves stay in one place. A project ZIP is a separate copy that the guest can use locally later. The host app captures and streams the desktop, receives guest input, and creates the requested project archive. It should limit guest access to the shared session and avoid exposing the host's whole computer.
 
 ## First technical milestone
 
-Build a host app and browser guest client that connect one Windows or macOS host to one guest. Stream the Ableton window and audio, relay guest mouse and keyboard input, show both pointers, and verify that the host can revoke access. Measure interaction latency and confirm behavior on Windows-host/macOS-guest and macOS-host/Windows-guest. Preserve host-side project recovery points.
+Package and test the host app on Windows and macOS. Verify remote control, system audio, and ZIP project downloads with multiple DAWs. Measure interaction latency, confirm the host can revoke access, and preserve host-side project recovery points.
 
 ## Open product decisions
 
-- Which Live versions and editions to support first.
-- Whether the guest can control the full Ableton desktop or only the Live window.
+- Whether to keep global desktop control or limit input to the DAW window.
 - How project edits behave if the host disconnects.

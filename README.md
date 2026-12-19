@@ -4,7 +4,7 @@ Cross-platform collaboration for two people editing one Ableton Live project at 
 
 ## Prototype status
 
-The first runnable prototype is an Electron host app, browser guest client, and WebSocket signaling service. WebRTC carries the host screen and guest input. It supports one host and one guest on the same Ableton session. The host must already have Ableton open.
+The first runnable prototype is an Electron host app, browser guest client, and WebSocket signaling service. WebRTC carries the host screen, host system audio, and guest input. The system audio feed includes Ableton's output; guests cannot choose or change its source. It supports one host and one guest on the same Ableton session. The host must already have Ableton open.
 
 ## Web deployment
 
@@ -16,7 +16,7 @@ The first runnable prototype is an Electron host app, browser guest client, and 
 
 The host generates a one-time 10-character invite code. Reliable connections through restrictive NATs also need TURN relay credentials; STUN-only WebRTC may fail on some networks.
 
-This is an early prototype, not safe to expose publicly yet. The host currently shares a whole selected display and guest input is global on the host computer. Only invite a trusted guest. Audio capture, robust permission boundaries, reconnect behavior, and TURN deployment remain to be implemented.
+This is an early prototype, not safe to expose publicly yet. The host currently shares a whole selected display, its system output audio, and guest input is global on the host computer. Only invite a trusted guest. Windows supports system loopback capture. macOS system audio needs macOS 14.2 or newer, Electron 39 or newer, and the System Audio Recording permission; packaged builds also need Apple's `NSAudioCaptureUsageDescription` app metadata. Browser autoplay rules may require the guest to click Enable audio. Robust permission boundaries, reconnect behavior, and TURN deployment remain to be implemented.
 
 ## Product direction
 

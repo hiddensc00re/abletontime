@@ -10,7 +10,8 @@
   <header class="topbar"><div class="brand-mark">A</div><div><strong>Ableton Collab</strong><span>Guest session</span></div><span class="status-pill" id="status">Connecting…</span></header>
   <main class="guest-layout">
     <section class="guest-heading"><div><div class="eyebrow">REMOTE SESSION</div><h1 id="title">Joining Ableton session</h1><p id="message" class="muted">Connecting securely to the host…</p></div><button id="leave" class="button secondary">Leave session</button></section>
-    <section class="screen-frame guest-screen" id="screen-frame"><video id="remote-screen" autoplay playsinline tabindex="0"></video><div id="local-cursor" class="local-cursor hidden"></div><div id="guest-placeholder" class="placeholder">Waiting for the host to share their screen…</div></section>
+    <section class="screen-frame guest-screen" id="screen-frame"><video id="remote-screen" autoplay muted playsinline tabindex="0"></video><div id="local-cursor" class="local-cursor hidden"></div><div id="guest-placeholder" class="placeholder">Waiting for the host to share their screen…</div></section>
+    <div class="row audio-controls"><audio id="remote-audio" autoplay></audio><span id="audio-message" class="muted">Host system audio will play here.</span><button id="enable-audio" class="button secondary" disabled>Enable audio</button></div>
     <p class="guest-hint">Click the screen to control Ableton. Mouse and keyboard input is sent to the host while this page is active.</p>
   </main>
   <script src="guest.js"></script>

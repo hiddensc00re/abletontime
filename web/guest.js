@@ -54,7 +54,24 @@ function connect() {
       pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }] });
       pc.onicecandidate = ({ candidate }) => candidate && sendSignal({ type: 'ice', candidate });
       pc.ontrack = ({ streams }) => {
-        remoteStream = streams[0]; $('remote-screen').srcObject = remoteStream;
+        remoteStream = streams[0];
+        const videoTrack = remoteStream.getVideoTracks()[0];
+        const audioTrack = remoteStream.getAudioTracks()[0];
+        if (videoTrack) $('remote-screen').srcObject = new MediaStream([videoTrack]);
+        if (audioTrack) {
+          const audio = $('remote-audio');
+          audio.srcObject = new MediaStream([audioTrack]);
+          $('enable-audio').disabled = false;
+          $('audio-message').textContent = 'Ableton audio from the host';
+          audio.play().then(() => {
+            $('enable-audio').textContent = 'Mute audio';
+            $('audio-message').textContent = 'Listening to host system audio';
+          }).catch(() => {
+            $('audio-message').textContent = 'Click Enable audio to hear the host';
+          });
+          audio.onplay = () => { $('enable-audio').textContent = 'Mute audio'; };
+          audio.onpause = () => { $('enable-audio').textContent = 'Enable audio'; };
+        }
         $('guest-placeholder').classList.add('hidden'); $('title').textContent = 'You’re in the Ableton session';
         $('message').textContent = 'Your controls are active on the host computer.'; setStatus('Live', 'active');
       };
@@ -70,5 +87,17 @@ function connect() {
 }
 
 $('leave').addEventListener('click', () => { if (pc) pc.close(); if (socket) socket.close(); setStatus('Left session'); $('message').textContent = 'You left the session.'; });
+$('enable-audio').addEventListener('click', async () => {
+  const audio = $('remote-audio');
+  if (audio.paused || audio.muted) {
+    audio.muted = false;
+    await audio.play().catch(() => {});
+    $('enable-audio').textContent = 'Mute audio';
+    $('audio-message').textContent = 'Listening to host system audio';
+  } else {
+    audio.pause();
+    $('audio-message').textContent = 'Host audio muted';
+  }
+});
 if (!/^[A-Z0-9]{6,12}$/.test(room)) { setStatus('Invalid invite'); $('title').textContent = 'Invalid invite link'; $('message').textContent = 'Ask the host for a new invite link.'; }
 else connect();

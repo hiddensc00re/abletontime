@@ -67,6 +67,7 @@ function cleanup() {
   video.srcObject = null;
   $('invite').classList.add('hidden'); $('host-placeholder').classList.remove('hidden');
   $('guest-cursor').classList.add('hidden'); $('guest-status').textContent = 'Waiting for guest';
+  $('audio-status').textContent = 'System audio off';
   $('start-session').disabled = false; $('stop-session').disabled = true;
   setStatus('Not sharing');
 }
@@ -82,8 +83,24 @@ $('start-session').addEventListener('click', async () => {
     if (!selectedFolder) { alert('Choose the Ableton project folder first.'); return; }
     if (!$('screen-select').value) { alert('Choose a screen to share.'); return; }
     const selected = sourceMap.get($('screen-select').value);
-    const constraints = { audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id } } };
-    stream = await navigator.mediaDevices.getUserMedia(constraints);
+    // Share system loopback (including Ableton output), not a guest-selected source.
+    const constraints = {
+      audio: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id } },
+      video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id } }
+    };
+    try {
+      stream = await navigator.mediaDevices.getUserMedia(constraints);
+    } catch {
+      // Keep screen sharing available if this OS or its audio permission does
+      // not support system loopback capture.
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: constraints.video
+      });
+    }
+    const audioTrack = stream.getAudioTracks()[0];
+    $('audio-status').textContent = audioTrack && audioTrack.readyState === 'live' ? 'System audio shared' : 'System audio unavailable';
+    if (audioTrack) audioTrack.onended = () => { $('audio-status').textContent = 'System audio stopped'; };
     video.srcObject = stream;
     $('host-placeholder').classList.add('hidden'); $('preview-label').textContent = selected.name;
     roomCode = newRoomCode();

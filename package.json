@@ -19,6 +19,6 @@
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
-    "electron": "^38.2.2"
+    "electron": "^45.8.2"
   }
 }

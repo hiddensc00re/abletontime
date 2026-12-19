@@ -10,7 +10,8 @@ The first runnable prototype is an Electron host app, browser guest client, and 
 
 - GitHub Pages publishes the guest web app from `web/` using `.github/workflows/pages.yml`.
 - Render runs the WebSocket signaling service from `render.yaml` and provides an HTTPS/WSS service URL.
-- In the host app, set **Connection service** to the Render service URL and **Guest web app URL** to the GitHub Pages URL. Invite links carry both the room code and signaling URL.
+- The guest app is live at `https://hiddensc00re.github.io/abletontime/` and the signaling service is live at `https://abletontime-ws.onrender.com`.
+- The host app defaults to these URLs. Invite links carry both the room code and signaling URL.
 - GitHub Pages can use the free `https://<account>.github.io/<repository>/` address. A custom domain can be configured later.
 
 The host generates a one-time 10-character invite code. Reliable connections through restrictive NATs also need TURN relay credentials; STUN-only WebRTC may fail on some networks.

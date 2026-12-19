@@ -13,7 +13,7 @@ The first runnable prototype is an Electron host app, browser guest client, and 
 - In the host app, set **Connection service** to the Render service URL and **Guest web app URL** to the GitHub Pages URL. Invite links carry both the room code and signaling URL.
 - GitHub Pages can use the free `https://<account>.github.io/<repository>/` address. A custom domain can be configured later.
 
-The workspace still needs a GitHub remote and a Render deployment before these public URLs exist. Reliable connections through restrictive NATs also need TURN relay credentials; STUN-only WebRTC may fail on some networks.
+The host generates a one-time 10-character invite code. Reliable connections through restrictive NATs also need TURN relay credentials; STUN-only WebRTC may fail on some networks.
 
 This is an early prototype, not safe to expose publicly yet. The host currently shares a whole selected display and guest input is global on the host computer. Only invite a trusted guest. Audio capture, robust permission boundaries, reconnect behavior, and TURN deployment remain to be implemented.
 

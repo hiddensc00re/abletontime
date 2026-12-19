@@ -6,7 +6,7 @@ let sourceMap = new Map();
 let remotePoint = null;
 
 const setStatus = (text, kind = '') => { status.textContent = text; status.className = `status-pill ${kind}`; };
-const newRoomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
+const newRoomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
 const socketUrl = (base, code, role) => `${base.replace(/^http/, 'ws').replace(/\/$/, '')}/signal?room=${code}&role=${role}`;
 
 async function refreshScreens() {
